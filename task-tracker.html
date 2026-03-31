@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Task Tracker</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #ffffff;
+    --bg2: #f7f6f3;
+    --bg3: #f0ede8;
+    --text: #1a1a1a;
+    --text2: #6b6b6b;
+    --text3: #999;
+    --border: rgba(0,0,0,0.1);
+    --border2: rgba(0,0,0,0.18);
+    --radius: 8px;
+    --radius-lg: 12px;
+    --font: 'DM Sans', system-ui, sans-serif;
+  }
+
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=DM+Mono:wght@400&display=swap');
+
+  body {
+    font-family: var(--font);
+    background: var(--bg2);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  header {
+    background: var(--bg);
+    border-bottom: 0.5px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  header h1 {
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+
+  .header-meta {
+    font-size: 12px;
+    color: var(--text3);
+  }
+
+  .main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 1.5rem 1.5rem;
+  }
+
+  .toolbar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+  }
+
+  input[type="text"], select {
+    font-family: var(--font);
+    font-size: 13px;
+    padding: 7px 10px;
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+  }
+
+  input[type="text"]:focus, select:focus {
+    border-color: #888;
+  }
+
+  #search { flex: 1; min-width: 160px; }
+
+  .btn {
+    font-family: var(--font);
+    font-size: 13px;
+    padding: 7px 14px;
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.1s;
+  }
+  .btn:hover { background: var(--bg3); }
+
+  .btn-primary {
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+  }
+  .btn-primary:hover { opacity: 0.85; background: var(--text); }
+
+  .btn-danger { color: #A32D2D; border-color: #f0c0c0; }
+  .btn-danger:hover { background: #fff0f0; }
+
+  .meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.6rem;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .legend {
+    display: flex;
+    gap: 14px;
+    font-size: 12px;
+    color: var(--text2);
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .legend-item { display: flex; align-items: center; gap: 5px; }
+
+  .dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .dot-red { background: #E24B4A; }
+  .dot-yellow { background: #EF9F27; }
+
+  .save-status { font-size: 11px; color: var(--text3); }
+
+  .table-wrap { overflow-x: auto; border-radius: var(--radius-lg); border: 0.5px solid var(--border); background: var(--bg); }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    table-layout: fixed;
+  }
+
+  col.col-name    { width: 19%; }
+  col.col-status  { width: 16%; }
+  col.col-dot     { width: 7%;  }
+  col.col-due     { width: 11%; }
+  col.col-comments{ width: 27%; }
+  col.col-resource{ width: 13%; }
+  col.col-actions { width: 7%;  }
+
+  th {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text2);
+    font-weight: 500;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  th.sortable { cursor: pointer; }
+  th.sortable:hover { color: var(--text); }
+  th.sorted { color: var(--text); }
+
+  td {
+    padding: 8px 12px;
+    border-bottom: 0.5px solid var(--border);
+    vertical-align: middle;
+  }
+
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg2); }
+
+  .editable {
+    cursor: pointer;
+    border-radius: 4px;
+    padding: 2px 4px;
+    display: block;
+    min-height: 22px;
+    transition: background 0.1s;
+  }
+  .editable:hover { background: var(--bg3); outline: 1px solid var(--border2); }
+  .editable.placeholder { color: var(--text3); font-style: italic; }
+
+  input.cell-input, textarea.cell-input, select.cell-input {
+    font-family: var(--font);
+    font-size: 13px;
+    padding: 2px 6px;
+    border: 1px solid #aaa;
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--text);
+    width: 100%;
+  }
+  textarea.cell-input { resize: vertical; min-height: 32px; }
+
+  select.status-select {
+    font-size: 12px;
+    padding: 3px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border2);
+    width: 100%;
+    font-family: var(--font);
+  }
+
+  .s-wom   { background: #FBEAF0; color: #993556; }
+  .s-wos   { background: #E6F1FB; color: #185FA5; }
+  .s-meet  { background: #FAEEDA; color: #854F0B; }
+  .s-hold  { background: #F1EFE8; color: #5F5E5A; }
+
+  input[type="date"].cell-input {
+    font-family: var(--font);
+    font-size: 12px;
+    padding: 2px 4px;
+  }
+  .overdue-date { color: #A32D2D; }
+
+  .del-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 18px;
+    color: var(--text3);
+    line-height: 1;
+    padding: 0 4px;
+    opacity: 0;
+    transition: opacity 0.1s, color 0.1s;
+  }
+  tr:hover .del-btn { opacity: 1; }
+  .del-btn:hover { color: #A32D2D; }
+
+  .empty-row td {
+    text-align: center;
+    padding: 3rem;
+    color: var(--text3);
+    font-size: 13px;
+  }
+
+  .footer {
+    margin-top: 0.75rem;
+    font-size: 12px;
+    color: var(--text3);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.35);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--bg);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    width: 340px;
+    max-width: 90vw;
+    border: 0.5px solid var(--border2);
+  }
+  .modal h2 { font-size: 15px; font-weight: 500; margin-bottom: 0.75rem; }
+  .modal p { font-size: 13px; color: var(--text2); margin-bottom: 1rem; line-height: 1.6; }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+  @media (max-width: 600px) {
+    .main { padding: 1rem; }
+    header { padding: 0 1rem; }
+    col.col-comments { width: 22%; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Task Tracker</h1>
+  <span class="header-meta" id="header-date"></span>
+</header>
+
+<div class="main">
+  <div class="toolbar">
+    <input type="text" id="search" placeholder="Search tasks…" oninput="render()">
+    <select id="filterStatus" onchange="render()">
+      <option value="">All statuses</option>
+      <option>Waiting on me</option>
+      <option>Waiting on someone else</option>
+      <option>Meeting set</option>
+      <option>On hold / monitoring</option>
+    </select>
+    <button class="btn btn-primary" onclick="addTask()">+ Add task</button>
+    <button class="btn" onclick="exportCSV()">Export CSV</button>
+    <button class="btn btn-danger" onclick="confirmClear()">Clear all</button>
+  </div>
+
+  <div class="meta-row">
+    <div class="legend">
+      <span class="legend-item"><span class="dot dot-red"></span> Overdue or due today</span>
+      <span class="legend-item"><span class="dot dot-yellow"></span> Meeting set, due today</span>
+    </div>
+    <span class="save-status" id="saveStatus"></span>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <colgroup>
+        <col class="col-name">
+        <col class="col-status">
+        <col class="col-dot">
+        <col class="col-due">
+        <col class="col-comments">
+        <col class="col-resource">
+        <col class="col-actions">
+      </colgroup>
+      <thead>
+        <tr>
+          <th class="sortable" onclick="sortBy('name')">Task name <span id="sort-name"></span></th>
+          <th class="sortable" onclick="sortBy('status')">Status <span id="sort-status"></span></th>
+          <th>Priority</th>
+          <th class="sortable" onclick="sortBy('due')">Due date <span id="sort-due"></span></th>
+          <th>Comments</th>
+          <th class="sortable" onclick="sortBy('resource')">Resource <span id="sort-resource"></span></th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="footer">
+    <span id="taskCount"></span>
+    <span>Tasks auto-save to your browser</span>
+  </div>
+</div>
+
+<!-- Confirm clear modal -->
+<div class="modal-overlay" id="clearModal">
+  <div class="modal">
+    <h2>Clear all tasks?</h2>
+    <p>This will permanently delete all tasks. This cannot be undone.</p>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeClear()">Cancel</button>
+      <button class="btn btn-danger" onclick="clearAll()">Yes, clear all</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STATUSES = ["Waiting on me","Waiting on someone else","Meeting set","On hold / monitoring"];
+const STATUS_CLASS = {
+  "Waiting on me": "s-wom",
+  "Waiting on someone else": "s-wos",
+  "Meeting set": "s-meet",
+  "On hold / monitoring": "s-hold"
+};
+const STORAGE_KEY = "melissa-task-tracker-v1";
+
+let tasks = [];
+let nextId = 1;
+let sortCol = "";
+let sortDir = 1;
+
+function today() {
+  const d = new Date(); d.setHours(0,0,0,0); return d;
+}
+function parseDate(s) {
+  if (!s) return null;
+  const d = new Date(s); d.setHours(0,0,0,0); return d;
+}
+function fmtDate(s) {
+  if (!s) return "";
+  const d = new Date(s + "T00:00:00");
+  return d.toLocaleDateString("en-US", { month:"short", day:"numeric", year:"numeric" });
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const data = JSON.parse(raw);
+      tasks = data.tasks || [];
+      nextId = data.nextId || tasks.length + 1;
+    }
+  } catch(e) {}
+}
+
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ tasks, nextId }));
+    const now = new Date();
+    document.getElementById("saveStatus").textContent =
+      "Saved " + now.toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});
+  } catch(e) {
+    document.getElementById("saveStatus").textContent = "Save failed";
+  }
+}
+
+function sortBy(col) {
+  if (sortCol === col) sortDir *= -1;
+  else { sortCol = col; sortDir = 1; }
+  ["name","status","due","resource"].forEach(c => {
+    const el = document.getElementById("sort-" + c);
+    if (el) el.textContent = c === sortCol ? (sortDir === 1 ? " ↑" : " ↓") : " ↕";
+  });
+  render();
+}
+
+function getFiltered() {
+  const q = document.getElementById("search").value.toLowerCase();
+  const fs = document.getElementById("filterStatus").value;
+  return tasks.filter(t => {
+    if (fs && t.status !== fs) return false;
+    if (q && !(t.name + t.comments + t.resource).toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+function priorityDot(t) {
+  const due = parseDate(t.due);
+  const td = today();
+  if (!due) return "";
+  const isToday = due.getTime() === td.getTime();
+  const isPast = due < td;
+  if (t.status === "Meeting set" && isToday)
+    return `<span class="dot dot-yellow" title="Meeting set, due today"></span>`;
+  if (isToday || isPast)
+    return `<span class="dot dot-red" title="Overdue or due today"></span>`;
+  return "";
+}
+
+function render() {
+  let list = getFiltered();
+  if (sortCol) {
+    list = [...list].sort((a,b) => {
+      const av = a[sortCol]||"", bv = b[sortCol]||"";
+      return av < bv ? -sortDir : av > bv ? sortDir : 0;
+    });
+  }
+  const tbody = document.getElementById("tbody");
+  const td = today();
+
+  if (!list.length) {
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="7">No tasks yet — click "+ Add task" to get started</td></tr>`;
+  } else {
+    tbody.innerHTML = list.map(t => {
+      const due = parseDate(t.due);
+      const overdue = due && due <= td;
+      const sc = STATUS_CLASS[t.status] || "";
+      return `<tr data-id="${t.id}">
+        <td><span class="editable${t.name?'':' placeholder'}" onclick="editCell(${t.id},'name',this)">${esc(t.name)||'Task name'}</span></td>
+        <td>
+          <select class="status-select cell-input ${sc}" onchange="updateField(${t.id},'status',this.value)">
+            ${STATUSES.map(s=>`<option${t.status===s?" selected":""}>${s}</option>`).join("")}
+          </select>
+        </td>
+        <td style="text-align:center">${priorityDot(t)}</td>
+        <td><input type="date" class="cell-input${overdue?" overdue-date":""}" value="${t.due||""}" onchange="updateField(${t.id},'due',this.value)"></td>
+        <td><span class="editable${t.comments?'':' placeholder'}" onclick="editCell(${t.id},'comments',this)">${esc(t.comments)||'Add comment'}</span></td>
+        <td><span class="editable${t.resource?'':' placeholder'}" onclick="editCell(${t.id},'resource',this)">${esc(t.resource)||'Name'}</span></td>
+        <td style="text-align:center"><button class="del-btn" onclick="deleteTask(${t.id})" title="Delete">×</button></td>
+      </tr>`;
+    }).join("");
+  }
+
+  const total = tasks.length;
+  const showing = list.length;
+  document.getElementById("taskCount").textContent =
+    total === showing ? `${total} task${total!==1?'s':''}` : `${showing} of ${total} tasks`;
+}
+
+function esc(s) {
+  if (!s) return "";
+  return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function updateField(id, field, val) {
+  const t = tasks.find(x => x.id === id);
+  if (t) { t[field] = val; save(); render(); }
+}
+
+function editCell(id, field, el) {
+  const t = tasks.find(x => x.id === id);
+  if (!t) return;
+  const cur = t[field] || "";
+  if (field === "comments") {
+    const ta = document.createElement("textarea");
+    ta.className = "cell-input"; ta.value = cur;
+    el.replaceWith(ta); ta.focus();
+    ta.onblur = () => { updateField(id, field, ta.value); };
+  } else {
+    const inp = document.createElement("input");
+    inp.type = "text"; inp.className = "cell-input"; inp.value = cur;
+    el.replaceWith(inp); inp.focus(); inp.select();
+    inp.onblur = () => updateField(id, field, inp.value);
+    inp.onkeydown = e => {
+      if (e.key === "Enter") inp.blur();
+      if (e.key === "Escape") { t[field] = cur; render(); }
+    };
+  }
+}
+
+function addTask() {
+  tasks.unshift({ id: nextId++, name: "", status: "Waiting on me", due: "", comments: "", resource: "" });
+  save(); render();
+  const first = document.querySelector("#tbody tr td span.editable");
+  if (first) first.click();
+}
+
+function deleteTask(id) {
+  tasks = tasks.filter(t => t.id !== id);
+  save(); render();
+}
+
+function confirmClear() { document.getElementById("clearModal").classList.add("open"); }
+function closeClear()   { document.getElementById("clearModal").classList.remove("open"); }
+function clearAll()     { tasks = []; nextId = 1; save(); render(); closeClear(); }
+
+function exportCSV() {
+  const headers = ["Task Name","Status","Due Date","Comments","Resource"];
+  const rows = tasks.map(t => [t.name, t.status, t.due, t.comments, t.resource]
+    .map(v => `"${(v||"").replace(/"/g,'""')}"`).join(","));
+  const csv = [headers.join(","), ...rows].join("\n");
+  const a = document.createElement("a");
+  a.href = "data:text/csv;charset=utf-8," + encodeURIComponent(csv);
+  a.download = "tasks-" + new Date().toISOString().split("T")[0] + ".csv";
+  a.click();
+}
+
+// Set header date
+document.getElementById("header-date").textContent =
+  new Date().toLocaleDateString("en-US", { weekday:"long", month:"long", day:"numeric", year:"numeric" });
+
+// Sort arrow init
+["name","status","due","resource"].forEach(c => {
+  const el = document.getElementById("sort-" + c);
+  if (el) el.textContent = " ↕";
+});
+
+load();
+render();
+</script>
+</body>
+</html>
